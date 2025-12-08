@@ -1,9 +1,18 @@
 import java.io.*;
 import java.net.*;
 import java.util.*;
+import javax.net.ServerSocketFactory;
+import javax.net.ssl.*;
 
 
 public class chatServer {
+	
+	//enables debug info to see handshake / encryption details
+	public static final boolean DEBUG = true;
+	
+	//keystore location stored here
+	public static final String KEYSTORE_LOCATION = "resources\\Security\\ChatKeyStores\\ServerKeyStore.jks";
+	public static final String KEYSTORE_PASSWORD = "LaurenMariam";
 
 	//clients stored here
 	private static Set<PrintWriter> clientOutputs = Collections.synchronizedSet(new HashSet<>());
@@ -12,7 +21,26 @@ public class chatServer {
 	
 		int portNumber = 43221;
 		
-		try(ServerSocket serverSocket = new ServerSocket(portNumber)) {
+		//Set system properties
+		System.setProperty("javax.net.ssl.keyStore", KEYSTORE_LOCATION);
+		System.setProperty("javax.net.ssl.keyStorePassword", KEYSTORE_PASSWORD);
+		
+		//enables SSL/TLS debugging when DEBUG = True. 
+		//This is what causes the red text you may notice when running.
+		//The second param determines how much it outputs
+		// setting it to "all" selects everything, but you can instead choose to be more specific
+		//handshake, ssl, keymanager,trustmanager,record, are all valid options.
+		 
+		if (DEBUG)System.setProperty("javax.net.debug", "ssl");
+		
+		
+		try{
+			//Create SSL socket using our port number
+			ServerSocketFactory ssf = (SSLServerSocketFactory) SSLServerSocketFactory.getDefault();
+			SSLServerSocket serverSocket = (SSLServerSocket) ssf.createServerSocket(portNumber);
+			
+			//Restricts the server to use only TLSv1.2 and v1.3 protocols
+			serverSocket.setEnabledProtocols(new String[]{"TLSv1.3", "TLSv1.2"});
 			
 			while (true) {
 				Socket clientSocket = serverSocket.accept();
@@ -33,7 +61,10 @@ public class chatServer {
 	            System.out.println(e.getMessage());
 		}
 }
+
+
 	
+
 public static void broadcast(String message, PrintWriter exclude) {  //clients get broadcasted a message
 	synchronized (clientOutputs) {
 		for (PrintWriter writer : clientOutputs) {
@@ -43,6 +74,7 @@ public static void broadcast(String message, PrintWriter exclude) {  //clients g
 		}
 	}
 }
+
 
 static class HandleClient implements Runnable {  //clients handled separately
 
