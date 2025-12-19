@@ -6,9 +6,9 @@ import javax.net.ssl.*;
 
 
 public class chatServer {
-	
+	//turned off debug to avoid flooding in console
 	//enables debug info to see handshake / encryption details
-	public static final boolean DEBUG = true;
+	public static final boolean DEBUG = false;
 	
 	//keystore location stored here
 	public static final String KEYSTORE_LOCATION = "resources\\Security\\ChatKeyStores\\ServerKeyStore.jks";
@@ -16,6 +16,15 @@ public class chatServer {
 
 	//clients stored here
 	private static Set<PrintWriter> clientOutputs = Collections.synchronizedSet(new HashSet<>());
+	
+	//usernames and passwords for authentication
+	private static Map<String, String> users = new HashMap<>();
+	static {
+		users.put("Lauren", "lauren04");
+		users.put("Mariam", "mariam25");
+		users.put("Bob", "bobby2025");
+		users.put("Sam", "pass25");
+	}
 	
 	public static void main(String[] args) throws IOException {
 	
@@ -49,7 +58,7 @@ public class chatServer {
 						new PrintWriter(clientSocket.getOutputStream(), true);
 				
 				//new client
-				clientOutputs.add(out);
+				
 				
 				//new thread for new client
 				new Thread(new HandleClient(clientSocket, out)).start();
@@ -86,6 +95,9 @@ static class HandleClient implements Runnable {  //clients handled separately
 		this.out = out;
 	}
 	
+	
+	//Level one originally allowed users to type their name
+	//replaced with level 3-authenticated usernames and passwords
 	@Override
 
 	// TODO Auto-generated method stub
@@ -93,11 +105,23 @@ static class HandleClient implements Runnable {  //clients handled separately
 		 String name = ""; 
 	    try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-	        // Ask for name
-	        out.println("Type your Name:");
-	        name = in.readLine();
+	        // Level 3 username and password
+	        out.println("Username:");
+	        String Username = in.readLine();
+	        out.println("Password:");
+	        String password = in.readLine();
+	        
+	        if (!users.containsKey(Username) || ! users.get(Username).equals(password)) {
+	        	out.println("Incorrect username or password");
+	        	socket.close();
+	        	return;
+	        }
+	        
+	        //authentication passed
+	        name = Username;
+	        clientOutputs.add(out);
 
-	        // Broadcast join message to everyone
+	        // Level 1-join group chat
 	        chatServer.broadcast(name + " joined the group", null);
 
 	        // Read messages from this client and broadcast to others
@@ -109,13 +133,16 @@ static class HandleClient implements Runnable {  //clients handled separately
 	    } catch (IOException e) {
 	        // user leaves group
 	    } finally {
-	        chatServer.broadcast("User left the group", null); // include all
+	    	if(!name.equals("")) {
+	    		chatServer.broadcast(name + " left the group", null);
+
 	        chatServer.clientOutputs.remove(out);
 	        try { socket.close(); } catch (IOException e) {}
 	    }
+	    }
 	}
+}
+}
 		
-		
-			}
-		}
+	
 		

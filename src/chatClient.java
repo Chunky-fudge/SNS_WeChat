@@ -5,7 +5,8 @@ import javax.net.ssl.*;
 
 public class chatClient {
 	
-	 public static final boolean DEBUG = true;
+	//debug turned off for testing
+	 public static final boolean DEBUG = false;
 	 
 	 public static final int portNumber = 43221;
 	 public static final String hostName = "localhost";
@@ -36,7 +37,8 @@ public class chatClient {
 		     BufferedReader stdIn = new BufferedReader(new InputStreamReader(System.in))) {
 
 		    chatSocket.startHandshake();
-
+	
+		    
 		    Thread readerThread = new Thread(() -> {
 		        try {
 		            String serverMessage;
